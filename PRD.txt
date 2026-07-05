@@ -1,0 +1,899 @@
+Project Title
+
+AirPen – AI Powered Spatial Workspace
+
+Vision
+
+Build a production-ready desktop application where users can create, edit, organize, and collaborate with ideas in a 3D spatial workspace using hand gestures, AI, and natural interaction.
+
+The product should not feel like a demo or a college project. It should feel like a modern productivity application comparable in quality to Figma, Miro, or Notion, but designed for spatial computing.
+
+The application must have a clean UI, polished animations, responsive performance, modular architecture, and production-quality code.
+
+Core Concept
+
+Users interact with a virtual 3D workspace.
+
+Instead of drawing on a flat canvas, users place ideas, notes, diagrams, drawings, and AI-generated objects anywhere in three-dimensional space.
+
+Users navigate around the workspace using gestures, mouse, keyboard, or touchpad.
+
+The AI understands sketches, handwriting, and relationships between objects.
+
+Tech Stack
+Frontend
+React
+TypeScript
+Vite
+React Three Fiber
+Three.js
+Drei
+Zustand
+React Query
+Framer Motion
+TailwindCSS
+Shadcn UI
+Desktop
+
+Electron
+
+Reason:
+
+Need
+
+Global shortcuts
+Native camera access
+File export
+OS integration
+Local storage
+Backend
+
+Node.js
+
+Express
+
+Socket.IO
+
+Database
+
+PostgreSQL
+
+Prisma ORM
+
+Redis
+
+Storage
+
+Cloudflare R2
+
+or
+
+Firebase Storage
+
+Authentication
+
+Firebase Auth
+
+Google Login
+
+GitHub Login
+
+Email Login
+
+AI
+
+OpenAI
+
+or
+
+Gemini
+
+Functions
+
+Sketch understanding
+Handwriting recognition
+Diagram generation
+Flowchart generation
+Text summarization
+Workspace organization
+Computer Vision
+
+MediaPipe Hands
+
+TensorFlow Lite
+
+OpenCV
+
+Rendering
+
+Three.js
+
+React Three Fiber
+
+Physics
+
+Rapier Physics
+
+Real Time
+
+Socket.IO
+
+CRDT synchronization
+
+Y.js
+
+Export
+
+PDF
+
+PNG
+
+SVG
+
+GLTF
+
+OBJ
+
+Markdown
+
+Mermaid
+
+JSON
+
+Folder Structure
+apps/
+
+ desktop/
+
+ web/
+
+server/
+
+ai/
+
+packages/
+
+ ui/
+
+ types/
+
+ utils/
+
+ gesture-engine/
+
+ renderer/
+
+ collaboration/
+
+ recognition/
+Main Screens
+Landing
+
+Modern hero
+
+Product introduction
+
+Recent workspaces
+
+Templates
+
+Workspace
+
+Large 3D viewport
+
+Left sidebar
+
+Objects
+
+Layers
+
+Assets
+
+AI panel
+
+Top toolbar
+
+Bottom status bar
+
+Right properties panel
+
+Floating command palette
+
+Settings
+
+Camera
+
+Gesture sensitivity
+
+Theme
+
+Performance
+
+AI providers
+
+Export options
+
+Account
+
+Profile
+
+Workspace management
+
+Billing (future)
+
+Integrations
+
+Workspace Flow
+
+User creates workspace
+
+↓
+
+Empty infinite 3D room
+
+↓
+
+Camera positioned
+
+↓
+
+Lighting initialized
+
+↓
+
+Scene graph created
+
+↓
+
+Gesture engine starts
+
+↓
+
+Hand tracking begins
+
+↓
+
+Workspace becomes interactive
+
+Gesture Pipeline
+
+Camera
+
+↓
+
+MediaPipe Hands
+
+↓
+
+21 landmarks
+
+↓
+
+Gesture classifier
+
+↓
+
+State machine
+
+↓
+
+Application events
+
+↓
+
+Workspace updates
+
+Supported gestures
+
+Pinch
+
+Grab
+
+Release
+
+Open palm
+
+Point
+
+Thumb up
+
+Thumb down
+
+Swipe
+
+Rotate wrist
+
+Two hand pinch
+
+Circle
+
+Lasso
+
+Navigation
+
+Mouse
+
+Keyboard
+
+Trackpad
+
+Touch
+
+Gesture
+
+VR controller (future)
+
+Camera Controls
+
+Orbit
+
+Pan
+
+Fly
+
+First person
+
+Top view
+
+Side view
+
+Perspective
+
+Orthographic
+
+Drawing Engine
+
+Pinch
+
+↓
+
+Capture finger trajectory
+
+↓
+
+Smooth trajectory
+
+↓
+
+Bezier interpolation
+
+↓
+
+Stroke optimization
+
+↓
+
+Convert to 3D spline
+
+↓
+
+Render
+
+↓
+
+Store
+
+AI Sketch Recognition
+
+User sketches
+
+↓
+
+Stroke segmentation
+
+↓
+
+Feature extraction
+
+↓
+
+Vision model
+
+↓
+
+LLM reasoning
+
+↓
+
+Recognized object
+
+↓
+
+Replace rough sketch
+
+↓
+
+Editable smart object
+
+Examples
+
+Rectangle
+
+Cube
+
+Cylinder
+
+Flowchart
+
+Tree
+
+Mind map
+
+Circuit
+
+Network
+
+UML
+
+Architecture
+
+Smart Objects
+
+Objects contain
+
+ID
+
+Position
+
+Rotation
+
+Scale
+
+Metadata
+
+Tags
+
+Relationships
+
+Version history
+
+AI context
+
+Object Types
+
+Sticky Note
+
+Image
+
+Text
+
+Arrow
+
+Connector
+
+Drawing
+
+3D Primitive
+
+Document
+
+Mind Map Node
+
+Flowchart Node
+
+Code Block
+
+Terminal
+
+Browser
+
+Video
+
+PDF
+
+AI Card
+
+Chart
+
+AI Assistant
+
+Floating sidebar
+
+Capabilities
+
+Explain diagram
+
+Generate architecture
+
+Summarize workspace
+
+Generate documentation
+
+Generate UML
+
+Generate Mermaid
+
+Generate README
+
+Generate Tasks
+
+Generate Jira stories
+
+Generate API documentation
+
+Generate SQL schema
+
+Generate React components
+
+AI Commands
+
+"Convert this sketch into UML"
+
+"Organize this workspace"
+
+"Generate documentation"
+
+"Create project timeline"
+
+"Explain this architecture"
+
+"Optimize this database"
+
+"Generate presentation"
+
+"Find missing connections"
+
+Collaboration
+
+Realtime cursor
+
+Realtime gestures
+
+Voice
+
+Comments
+
+Presence indicators
+
+Live editing
+
+Conflict resolution
+
+Workspace permissions
+
+Version Control
+
+Every change
+
+↓
+
+Operation log
+
+↓
+
+CRDT
+
+↓
+
+Snapshots
+
+↓
+
+Timeline
+
+↓
+
+Restore
+
+Timeline
+
+Replay
+
+Pause
+
+Jump
+
+Speed
+
+Undo
+
+Redo
+
+Version compare
+
+AI Memory
+
+Workspace embeddings
+
+↓
+
+Vector database
+
+↓
+
+Semantic search
+
+↓
+
+Related objects
+
+↓
+
+Context aware AI
+
+Search
+
+Search by
+
+Text
+
+Tags
+
+AI meaning
+
+Drawing similarity
+
+Object type
+
+Date
+
+Owner
+
+Scene Graph
+
+Workspace
+
+├── Layer
+
+├── Object
+
+├── Connection
+
+├── Annotation
+
+├── Asset
+
+└── Metadata
+
+Rendering Pipeline
+
+Scene
+
+↓
+
+Lighting
+
+↓
+
+Materials
+
+↓
+
+Post Processing
+
+↓
+
+Bloom
+
+↓
+
+SSAO
+
+↓
+
+Tone Mapping
+
+↓
+
+Render
+
+Performance
+
+Instanced rendering
+
+LOD
+
+Object pooling
+
+Lazy loading
+
+Texture compression
+
+Worker threads
+
+Frame budget
+
+Assets
+
+Import
+
+Images
+
+Videos
+
+PDF
+
+GLTF
+
+OBJ
+
+SVG
+
+Markdown
+
+Export
+
+Entire workspace
+
+↓
+
+Choose format
+
+↓
+
+Generate
+
+↓
+
+Download
+
+Supported
+
+PNG
+
+PDF
+
+OBJ
+
+GLTF
+
+JSON
+
+Markdown
+
+Mermaid
+
+AI Diagram Generator
+
+User sketch
+
+↓
+
+Recognition
+
+↓
+
+Semantic graph
+
+↓
+
+Layout engine
+
+↓
+
+Professional diagram
+
+↓
+
+Editable
+
+Accessibility
+
+Keyboard shortcuts
+
+Voice commands
+
+Screen reader support
+
+High contrast
+
+Reduced motion
+
+Themes
+
+Dark
+
+Light
+
+Glass
+
+Cyberpunk
+
+Minimal
+
+Professional
+
+Animations
+
+Smooth camera
+
+Object placement
+
+Physics
+
+Selection
+
+Hover
+
+AI generation
+
+Loading
+
+Workspace transitions
+
+Security
+
+JWT
+
+Encrypted storage
+
+Workspace permissions
+
+Rate limiting
+
+Audit logs
+
+Future Roadmap
+Phase 1
+
+3D workspace
+
+Gesture tracking
+
+Drawing
+
+Object manipulation
+
+Phase 2
+
+AI recognition
+
+Flowcharts
+
+Mind maps
+
+Handwriting
+
+Phase 3
+
+Real-time collaboration
+
+Cloud sync
+
+Voice chat
+
+Phase 4
+
+AI agent
+
+Workspace summarization
+
+Diagram generation
+
+Code generation
+
+Phase 5
+
+AR mode
+
+VR mode
+
+Spatial anchors
+
+Phase 6
+
+Enterprise
+
+Plugins
+
+API
+
+SDK
+
+Marketplace
+
+Expected UI Quality
+
+The UI should feel like a premium productivity application—not a student project.
+
+Use inspirations from:
+
+Figma
+Miro
+Notion
+Linear
+Obsidian
+Blender
+Apple Vision Pro design language
+
+Use frosted glass panels, subtle shadows, smooth 120 FPS animations, rounded corners, adaptive layouts, and a distraction-free workspace. Prioritize performance, modularity, accessibility, and maintainability.

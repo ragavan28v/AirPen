@@ -1,0 +1,14 @@
+{
+  "name": "@airpen/desktop",
+  "version": "1.0.0",
+  "main": "dist/main.js",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc && electron ."
+  },
+  "devDependencies": {
+    "electron": "^29.1.0",
+    "typescript": "^5.2.2"
+  }
+}

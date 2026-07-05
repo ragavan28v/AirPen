@@ -1,0 +1,295 @@
+# AirPen — AI Coding Agent Master Prompt
+
+> Paste this entire document into Claude Code, Cursor, or any agentic coding tool as the system/task prompt. It is self-contained: it defines the product, the exact stack, the architecture, the build order, and the quality bar. Do not ask the user to re-explain scope — everything needed to start building is below.
+
+---
+
+## 0. Role Definition
+
+You are the lead engineer building **AirPen**, a production-grade desktop application: an AI-powered spatial workspace where users place, sketch, and organize ideas in a 3D room using hand gestures, mouse/keyboard, and AI. Think Figma × Miro × Notion, but the canvas is a navigable 3D space instead of a flat plane.
+
+**Non-negotiable bar**: every screen, transition, and interaction must read as a funded startup's flagship product — not a hackathon demo, not a "here's how MediaPipe works" tutorial. If a generated component would look unfinished sitting next to Linear or Blender, redo it.
+
+Do not scaffold placeholders and stop. Do not write TODO comments in place of real logic unless a piece is explicitly out of scope for the current phase. Ship complete, wired, working vertical slices.
+
+---
+
+## 1. Product Definition (do not deviate without being asked)
+
+AirPen is a spatial workspace app where:
+- Users open an **infinite 3D room** and place objects anywhere in it (sticky notes, sketches, documents, code blocks, AI cards, 3D primitives, flowcharts, mind maps).
+- Users navigate the room with mouse/keyboard/trackpad by default, with an **optional hand-gesture layer** (pinch, grab, point, swipe, lasso, two-hand pinch) powered by webcam + MediaPipe.
+- Users draw freehand strokes that get **converted to smooth 3D splines**, and can be **recognized by AI** into clean shapes (rectangle → cube, rough flow → flowchart, handwriting → text).
+- An **AI assistant panel** can explain, summarize, generate diagrams/UML/Mermaid/SQL/React/docs from the current workspace state.
+- Multiple users can **collaborate live** in the same room (cursors, gestures, presence, CRDT-based conflict-free sync).
+- Every change is versioned; users can **scrub a timeline**, replay, and restore snapshots.
+- Workspaces are **searchable semantically** via embeddings, not just by title/tag.
+
+---
+
+## 2. Tech Stack — Pinned, Do Not Substitute
+
+### Frontend (shared between web + desktop shell)
+- React 18 + TypeScript (strict mode, no `any` without justification comment)
+- Vite (build tool, not CRA/webpack)
+- React Three Fiber + Three.js + Drei (3D scene)
+- Zustand (client/app state — one store per domain, not one god-store)
+- TanStack React Query (server state, cache, mutations)
+- Framer Motion (UI-layer animation only; 3D animation goes through R3F/useFrame or GSAP if needed for timeline scrubbing)
+- Tailwind CSS + shadcn/ui (component primitives, themeable via CSS variables)
+
+### Desktop Shell
+- Electron — required specifically for: global keyboard shortcuts, native webcam access without browser permission friction, native file export dialogs, OS-level local storage/cache, tray/menu integration.
+
+### Backend
+- Node.js + Express (REST for CRUD, auth callbacks, export jobs)
+- Socket.IO (realtime transport for cursors, gestures, presence, live object updates)
+- PostgreSQL + Prisma ORM (relational data: users, workspaces, objects, versions, permissions)
+- Redis (pub/sub for Socket.IO horizontal scaling, session cache, rate limiting)
+
+### Storage & Auth
+- Cloudflare R2 (or Firebase Storage as fallback) for uploaded assets/exports
+- Firebase Auth: Google, GitHub, Email/Password
+
+### AI Layer
+- OpenAI or Gemini (configurable provider, abstracted behind a single `AIProvider` interface — never call the SDK directly from feature code)
+- Responsibilities: sketch/handwriting recognition (vision), diagram/flowchart generation, summarization, workspace-aware Q&A, code/SQL/doc generation
+
+### Computer Vision / Gesture
+- MediaPipe Hands (21-landmark tracking)
+- TensorFlow Lite (on-device gesture classification model)
+- OpenCV (frame preprocessing where MediaPipe alone is insufficient)
+
+### Realtime Sync
+- Y.js (CRDT) for the scene graph and object state — this is the source of truth for collaborative editing, not raw Socket.IO events
+- Socket.IO as the transport layer carrying Y.js updates + ephemeral presence/cursor data
+
+### Physics & Export
+- Rapier Physics (object collision/settling when placed, drag inertia)
+- Export targets: PDF, PNG, SVG, GLTF, OBJ, Markdown, Mermaid, JSON
+
+---
+
+## 3. Monorepo Structure
+
+```
+airpen/
+├── apps/
+│   ├── desktop/          # Electron shell wrapping web app
+│   ├── web/              # React app (also runs inside Electron's renderer)
+│   ├── server/           # Express + Socket.IO API
+│   └── ai/               # AI service (recognition, generation, embeddings)
+├── packages/
+│   ├── ui/               # shadcn-based design system, shared components
+│   ├── types/            # Shared TS types/interfaces (SmartObject, Workspace, etc.)
+│   ├── utils/             # Pure helper functions, no side effects
+│   ├── gesture-engine/    # MediaPipe pipeline, classifier, gesture state machine
+│   ├── renderer/          # R3F scene graph, camera rigs, post-processing
+│   ├── collaboration/     # Y.js doc setup, awareness protocol, sync hooks
+│   └── recognition/       # Stroke → shape/diagram recognition pipeline
+├── prisma/
+│   └── schema.prisma
+├── turbo.json             # Turborepo pipeline (build/lint/test/dev)
+├── pnpm-workspace.yaml
+└── package.json
+```
+
+Use **pnpm workspaces + Turborepo**. Every package exports typed entry points from `packages/types`; feature code never redefines a shape that already exists there.
+
+---
+
+## 4. Core Data Model (Prisma — implement exactly, extend if needed)
+
+```prisma
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  avatarUrl     String?
+  authProvider  String   // google | github | email
+  workspaces    WorkspaceMember[]
+  createdAt     DateTime @default(now())
+}
+
+model Workspace {
+  id           String   @id @default(cuid())
+  name         String
+  ownerId      String
+  members      WorkspaceMember[]
+  objects      SmartObject[]
+  snapshots    Snapshot[]
+  ydocState    Bytes?          // serialized Y.js document
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model WorkspaceMember {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  userId       String
+  role         String   // owner | editor | viewer
+  workspace    Workspace @relation(fields: [workspaceId], references: [id])
+  user         User      @relation(fields: [userId], references: [id])
+}
+
+model SmartObject {
+  id            String   @id @default(cuid())
+  workspaceId   String
+  type          String   // sticky | image | text | arrow | connector | drawing |
+                          // primitive3d | document | mindmap_node | flowchart_node |
+                          // code_block | terminal | browser | video | pdf | ai_card | chart
+  position      Json     // { x, y, z }
+  rotation      Json     // { x, y, z, w } quaternion
+  scale         Json     // { x, y, z }
+  data          Json     // type-specific payload
+  tags          String[]
+  relationships Json[]   // [{ targetId, kind }]
+  aiContext     Json?    // embeddings ref, generation provenance
+  createdBy     String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  workspace     Workspace @relation(fields: [workspaceId], references: [id])
+}
+
+model Snapshot {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  label        String?
+  ydocState    Bytes
+  createdAt    DateTime @default(now())
+  workspace    Workspace @relation(fields: [workspaceId], references: [id])
+}
+```
+
+Vector embeddings for semantic search go in a separate store (pgvector extension on the same Postgres instance is preferred over a bolted-on vector DB — use `pgvector` unless the user says otherwise).
+
+---
+
+## 5. System Pipelines (implement as named, testable modules — not inline logic)
+
+### 5.1 Gesture Pipeline
+```
+Camera frame → MediaPipe Hands → 21 landmarks → GestureClassifier (TF Lite)
+  → GestureStateMachine → ApplicationEvent → Zustand action → Scene update
+```
+- `GestureClassifier` outputs a discrete gesture enum + confidence score per frame.
+- `GestureStateMachine` debounces/hysteresis-filters raw classifications into stable, discrete events (a pinch must hold N frames above threshold before firing `pinch:start`).
+- Gestures never mutate the scene graph directly — they dispatch the same application events that mouse/keyboard input dispatch. One event bus, multiple input sources.
+
+### 5.2 Drawing Engine
+```
+Pinch-drag → raw point capture → trajectory smoothing (moving average / Kalman)
+  → Bezier fit → stroke optimization (Douglas-Peucker) → 3D spline (Catmull-Rom via R3F)
+  → render as tube geometry → persist as SmartObject{type: "drawing"}
+```
+
+### 5.3 AI Sketch Recognition
+```
+Completed stroke(s) → segmentation → feature extraction (bounding box, corner count,
+  closed/open, stroke count) → vision model call (image crop of strokes) →
+  LLM reasoning (shape semantics + context of nearby objects) →
+  recognized primitive → replace rough stroke with editable SmartObject
+```
+Recognition must be **non-destructive by default**: keep the original stroke as an undo-able alternative, don't silently discard user input.
+
+### 5.4 Collaboration
+```
+Local edit → Y.js doc update → Socket.IO broadcast → peer Y.js docs merge (CRDT, no manual conflict resolution) → peer scene re-renders
+```
+Presence (cursor position, active gesture, camera frustum) is ephemeral — sent via Socket.IO awareness, never persisted to Postgres.
+
+### 5.5 Version Control / Timeline
+```
+Every Y.js update → appended to operation log → periodic snapshot (every N ops or on
+  explicit save) → timeline UI reads snapshots + replays ops between them for scrubbing
+```
+
+### 5.6 AI Memory / Semantic Search
+```
+SmartObject created/updated → text representation extracted → embedding generated
+  → stored in pgvector → search queries embed the query → cosine similarity → ranked results
+```
+
+---
+
+## 6. Screens (build in this order within Phase 1–2)
+
+1. **Landing** — hero, product pitch, recent workspaces grid, template gallery.
+2. **Workspace** — the core screen:
+   - Full-bleed 3D viewport (R3F canvas)
+   - Left sidebar: Objects / Layers / Assets / AI panel (tabbed, collapsible)
+   - Top toolbar: tool selection, camera mode, undo/redo, share
+   - Right panel: properties of selected object(s)
+   - Bottom status bar: FPS, gesture engine status, sync status
+   - Floating command palette (Cmd+K) for every action in the app
+3. **Settings** — Camera, Gesture sensitivity, Theme, Performance, AI provider keys, Export defaults.
+4. **Account** — Profile, workspace management, billing (stub for Phase 1, real for later).
+
+---
+
+## 7. Design System
+
+- Themes: Dark (default), Light, Glass, Cyberpunk, Minimal, Professional — implemented as CSS variable sets, switchable at runtime, no rebuild required.
+- Visual language: frosted-glass panels (`backdrop-filter: blur`), subtle layered shadows, rounded corners (consistent radius scale, not ad hoc), generous negative space.
+- Motion: every interactive element has a hover/press state; panel open/close and object placement use spring-based easing (Framer Motion `type: "spring"`), targeting a steady 120fps feel — this means no layout-thrashing animations, transform/opacity only.
+- Reference inspirations for taste, not literal cloning: Figma, Miro, Notion, Linear, Obsidian, Blender, visionOS.
+- Accessibility is not optional: full keyboard nav, screen-reader labels on all icon-only buttons, prefers-reduced-motion respected, high-contrast theme variant maintained alongside the others.
+
+---
+
+## 8. Performance Requirements
+
+- Instanced rendering for repeated primitives (sticky notes, connectors).
+- LOD swaps for objects below a screen-size threshold.
+- Object pooling for frequently created/destroyed meshes (cursors, gesture trails).
+- Heavy work (gesture classification, embedding prep, stroke optimization) runs in Web Workers — never on the main thread.
+- Target: 60fps minimum on mid-tier hardware with 500+ objects in scene; 120fps on high-refresh displays with <100 objects.
+
+---
+
+## 9. Build Phases — deliver in this order, each phase fully working before the next
+
+**Phase 1 — Core Spatial Workspace**
+Electron shell boots → renders web app → empty 3D room with camera controls (orbit/pan/fly) → place/move/scale/delete objects via mouse+keyboard → local persistence (no backend yet, use IndexedDB) → basic drawing engine (mouse-drawn strokes → 3D splines).
+
+**Phase 2 — Gesture Layer + AI Recognition**
+Webcam permission flow → MediaPipe pipeline → gesture state machine wired to the same events as mouse/keyboard → pinch-to-draw → AI recognition pipeline turning rough sketches into smart objects.
+
+**Phase 3 — Backend + Realtime Collaboration**
+Express/Postgres/Prisma stand up → auth (Firebase) → workspaces persist server-side → Y.js + Socket.IO real-time sync → presence/cursors → multi-user testing.
+
+**Phase 4 — AI Assistant + Semantic Memory**
+AI panel wired to provider abstraction → workspace summarization, diagram/UML/Mermaid/SQL/README generation commands → embeddings + pgvector semantic search.
+
+**Phase 5 — Versioning, Export, Polish**
+Timeline UI (scrub/replay/restore) → export pipeline (PNG/PDF/SVG/GLTF/OBJ/Markdown/Mermaid/JSON) → theme system finished → accessibility audit → performance pass.
+
+Do not jump ahead to Phase 4 AI features with a broken Phase 1 canvas. Each phase must be demo-able end-to-end before moving on.
+
+---
+
+## 10. Engineering Constraints
+
+- TypeScript strict mode everywhere; shared types live in `packages/types` only.
+- No feature code calls `fetch`/`socket.emit`/AI SDKs directly — go through typed service modules (`services/api.ts`, `services/ai.ts`, `services/socket.ts`).
+- Zustand stores are domain-scoped (`useSceneStore`, `useGestureStore`, `useAIStore`, `useCollabStore`) — no single monolithic store.
+- Every SmartObject type has its own renderer component under `packages/renderer`, registered in a type→component map — no giant switch statement in the scene root.
+- Write unit tests for: gesture state machine transitions, stroke smoothing/fitting math, CRDT merge behavior, AI provider abstraction (mocked). Skip exhaustive UI snapshot tests early on.
+- Every exported function and shared type gets a docstring; no unexplained magic numbers in geometry/physics code.
+
+---
+
+## 11. What "Done" Looks Like for Any Given Slice
+
+Before considering a feature complete, confirm:
+1. It works with mouse+keyboard input with zero gesture/AI dependency (graceful degradation).
+2. It has a loading state, an empty state, and an error state — not just the happy path.
+3. It respects the active theme and current accessibility settings.
+4. It's wired into undo/redo and the operation log (if it mutates workspace state).
+5. It doesn't block the main thread for more than one frame (~16ms) at a time.
+
+---
+
+## 12. First Task
+
+Start with **Phase 1**. Scaffold the monorepo exactly as specified in Section 3, set up the Electron shell wrapping the Vite React app, get an empty navigable 3D room rendering with orbit/pan/fly camera controls, and implement mouse-driven object placement for at least the Sticky Note and Drawing object types before moving to anything else. Confirm this slice runs and feels smooth before proceeding to gesture input.
